@@ -1,4 +1,4 @@
-name: Build and Deploy Reporting Service (BRAC)
+name: Build and Deploy LMS Service (BRAC)
 
 on:
   push:
@@ -283,7 +283,7 @@ jobs:
             set -euo pipefail
 
             echo "========================================="
-            echo "Deploying BRAC Reporting Service"
+            echo "Deploying BRAC LMS Service"
             echo "Environment: PRODUCTION"
             echo "Image Tag: ${IMAGE_TAG}"
             echo "========================================="
