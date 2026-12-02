@@ -58,7 +58,7 @@ export class CreateLessonDto {
     example: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
     required: true
   })
-  @ValidateIf((o) => o.format == LessonFormat.VIDEO || o.format == LessonFormat.ASSESSMENT || o.format == LessonFormat.EVENT)
+  @ValidateIf((o) => o.format == LessonFormat.VIDEO || o.format == LessonFormat.ASSESSMENT || o.format == LessonFormat.EVENT || o.format == LessonFormat.IMAGE)
   @IsNotEmpty({ message: VALIDATION_MESSAGES.COMMON.REQUIRED('Source') })
   mediaContentSource: string;
 

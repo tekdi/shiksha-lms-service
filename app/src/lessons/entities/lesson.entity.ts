@@ -22,6 +22,8 @@ export enum LessonFormat {
   ASSESSMENT = 'test',
   EVENT = 'event',
   TEXT_AND_MEDIA = 'text_and_media',
+  // Single image block (URL in media.source, caption in description, alt in params.alt) - PROJECT SPECIFIC - SWADHAAR
+  IMAGE = 'image',
 }
 export enum LessonSubFormat {
   YOUTUBE = 'youtube.url',
@@ -42,7 +44,24 @@ export enum LessonSubFormat {
   TEXT_HOOK = 'text.hook',
   TEXT_CONCEPT = 'text.concept',
   TEXT_ANALYSIS = 'text.analysis',
+  TEXT_OBJECTIVES = 'text.objectives',
+  TEXT_SUMMARY = 'text.summary',
+  TEXT_FAQ = 'text.faq', // pairs in params.faqs = [{ question, answer }], HTML fallback in description
+  // Image block (format: image) - PROJECT SPECIFIC - SWADHAAR
+  IMAGE = 'image',
 }
+
+/**
+ * Formats with nothing to finish or score: opening the lesson completes it
+ * (text_and_media section blocks and image blocks).
+ */
+export const COMPLETE_ON_OPEN_FORMATS: ReadonlySet<string> = new Set<string>([
+  LessonFormat.TEXT_AND_MEDIA,
+  LessonFormat.IMAGE,
+]);
+
+export const isCompleteOnOpenFormat = (format?: string | null): boolean =>
+  !!format && COMPLETE_ON_OPEN_FORMATS.has(format);
 
 export enum LessonStatus {
   UNPUBLISHED = 'unpublished',

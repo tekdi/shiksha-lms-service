@@ -29,7 +29,8 @@ import { ApiId } from '../common/decorators/api-id.decorator';
 import { getUploadPath } from '../common/utils/upload.util';
 import { uploadConfigs } from '../config/file-validation.config';
 import { TenantOrg } from '../common/decorators/tenant-org.decorator';
-import { LessonFormat } from '../lessons/entities/lesson.entity';
+import { LessonFormat, LessonSubFormat } from '../lessons/entities/lesson.entity';
+import { UploadSizeErrorInterceptor } from '../common/interceptors/upload-size-error.interceptor';
 import { RESPONSE_MESSAGES } from '../common/constants/response-messages.constant';
 @ApiTags('Media')
 @Controller('media')
@@ -95,6 +96,49 @@ export class MediaController {
       tenantOrg.tenantId,
       tenantOrg.organisationId,
     );
+  }
+
+  /**
+   * Upload an image (JPEG/PNG/WebP/GIF, up to 10MB) for an image block lesson
+   * (format: image). Multipart field `file`; any other form fields are ignored.
+   * Returns the media record plus `url` (root-relative, served without auth by
+   * the gateway at /lms-service/uploads/...). Store that URL, made absolute
+   * against the middleware base like uploaded videos, as the lesson's
+   * mediaContentSource. PROJECT SPECIFIC - SWADHAAR
+   */
+  @Post('upload-image')
+  @ApiId(API_IDS.UPLOAD_MEDIA)
+  @ApiOperation({ summary: 'Upload image file (jpeg/png/webp/gif, max 10MB)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiResponse({ status: 201, description: 'Image uploaded successfully' })
+  @ApiResponse({ status: 400, description: 'Missing file, wrong type or larger than 10MB' })
+  @UseInterceptors(
+    UploadSizeErrorInterceptor('lessonImage'),
+    FileInterceptor('file', uploadConfigs.image),
+  )
+  async uploadImage(
+    @UploadedFile() file: Express.Multer.File,
+    @Query() query: CommonQueryDto,
+    @TenantOrg() tenantOrg: { tenantId: string; organisationId: string },
+  ) {
+    if (!file) {
+      throw new BadRequestException(
+        'An image file (jpeg, png, webp or gif) is required in the "file" field.',
+      );
+    }
+    const createMediaDto = new CreateMediaDto();
+    createMediaDto.format = LessonFormat.IMAGE;
+    createMediaDto.subFormat = LessonSubFormat.IMAGE;
+    createMediaDto.path = getUploadPath('lessonImage', file.filename);
+
+    const media = await this.mediaService.uploadMedia(
+      createMediaDto,
+      file,
+      query.userId,
+      tenantOrg.tenantId,
+      tenantOrg.organisationId,
+    );
+    return { ...media, url: `/lms-service${media.path}` };
   }
 
   @Get()

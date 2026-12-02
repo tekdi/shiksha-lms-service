@@ -11,7 +11,7 @@ import { Repository, FindOptionsWhere, Not, FindManyOptions, IsNull, In } from '
 import { CourseTrack, TrackingStatus } from './entities/course-track.entity';
 import { LessonTrack } from './entities/lesson-track.entity';
 import { Course, CourseStatus } from '../courses/entities/course.entity';
-import { Lesson, LessonStatus, AttemptsGradeMethod, LessonFormat } from '../lessons/entities/lesson.entity';
+import { Lesson, LessonStatus, AttemptsGradeMethod, LessonFormat, isCompleteOnOpenFormat } from '../lessons/entities/lesson.entity';
 import { Module, ModuleStatus } from '../modules/entities/module.entity';
 import { RESPONSE_MESSAGES } from '../common/constants/response-messages.constant';
 import { EnrollmentsService } from '../enrollments/enrollments.service';
@@ -274,7 +274,7 @@ export class TrackingService {
     // REMOVED: Unused courseTrack query (check was commented out)
     // This eliminates an unnecessary database query
     // Text-only lessons have nothing to finish or score: opening one completes it
-    if (lesson.format === LessonFormat.TEXT_AND_MEDIA) {
+    if (isCompleteOnOpenFormat(lesson.format)) {
       return this.completeTextLessonOnOpen(lesson, existingTracks, userId, tenantId, organisationId, authorization);
     }
     // If there's an incomplete attempt, return it
@@ -331,7 +331,7 @@ export class TrackingService {
     return savedLessonTrack;
   }
   /**
-    * Text-only lesson (format text_and_media): the attempt is COMPLETED at 100% with no
+    * Text-only lesson (format text_and_media) or image block (format image): the attempt is COMPLETED at 100% with no
     * score as soon as it is opened. Reopening returns the completed attempt, so attempt
     * limits never apply and no extra attempts are created.
     */
@@ -749,7 +749,7 @@ export class TrackingService {
       throw new NotFoundException(RESPONSE_MESSAGES.ERROR.ATTEMPT_NOT_FOUND);
     }
     // A text-only lesson is completed (100%, no marks) when opened; later player updates must not change it
-    if (attempt.lesson?.format === LessonFormat.TEXT_AND_MEDIA && attempt.status === TrackingStatus.COMPLETED) {
+    if (isCompleteOnOpenFormat(attempt.lesson?.format) && attempt.status === TrackingStatus.COMPLETED) {
       const { lesson, course, ...unchanged } = attempt;
       return unchanged as unknown as LessonTrack;
     }
@@ -1065,7 +1065,7 @@ export class TrackingService {
         continue; // No completed attempts
       }
       // Text-only lessons carry no marks: any completed attempt completes them, whatever attemptsGrade says
-      if (lesson.format === LessonFormat.TEXT_AND_MEDIA) {
+      if (isCompleteOnOpenFormat(lesson.format)) {
         if (lessonAttempts.some((attempt) => attempt.status === TrackingStatus.COMPLETED)) {
           completedLessonsCount++;
         }
@@ -1780,7 +1780,7 @@ export class TrackingService {
   }
 
   /**
-   * For each course, finds the published root assessment lesson with highest ordering and pairs it with
+   * For each course, finds the published root assessment lesson that comes last (module ordering, then lesson ordering) and pairs it with
    * the test id parsed from that lesson’s media source (end-of-course test used on user journey).
    */
   private async getAssessementLessonByCourse(
@@ -1801,11 +1801,19 @@ export class TrackingService {
         organisationId,
         parentId: IsNull(),
       },
-      relations: ['media'],
+      relations: ['media', 'module'],
     });
+    // Test lessons can sit in any module at any position, so the "final" one is the
+    // last by module ordering first, then lesson ordering (lesson ordering is per module).
+    const position = (l: Lesson): [number, number] => [l.module?.ordering ?? 0, l.ordering ?? 0];
+    const isAfter = (a: Lesson, b: Lesson): boolean => {
+      const [am, al] = position(a);
+      const [bm, bl] = position(b);
+      return am !== bm ? am > bm : al > bl;
+    };
     for (const l of rows) {
       const cur = result.get(l.courseId);
-      if (!cur || (l.ordering ?? 0) > (cur.lesson.ordering ?? 0)) {
+      if (!cur || isAfter(l, cur.lesson)) {
         const testId = this.extractUuidFromMediaSource(l.media?.source);
         result.set(l.courseId, { lesson: l, testId });
       }

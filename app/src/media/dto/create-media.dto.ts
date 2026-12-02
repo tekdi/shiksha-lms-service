@@ -12,6 +12,7 @@ export enum MediaFormat {
   DOCUMENT = 'document',
   QUIZ = 'test',
   EVENT = 'event',
+  IMAGE = 'image',
 }
 
 export class  CreateMediaDto {

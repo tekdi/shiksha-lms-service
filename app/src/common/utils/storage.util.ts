@@ -37,7 +37,9 @@ export const createStorage = (
         callback(null, uploadDir);
       },
       filename: (req, file, callback) => {
-        const fileExtName = path.extname(file.originalname);
+        const fileExtName = config.extensionByMimeType
+          ? config.extensionByMimeType[file.mimetype] || ''
+          : path.extname(file.originalname);
         const fileName = `${uuidv4()}${fileExtName}`;
         callback(null, fileName);
       },      

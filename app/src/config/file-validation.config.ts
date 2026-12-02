@@ -4,6 +4,11 @@ export interface FileConfig {
   path: string;
   allowedMimeTypes: string[];
   maxSizeInBytes: number;
+  /**
+   * When set, the stored file's extension comes from the validated MIME type
+   * instead of the client's original filename (which may be anything, e.g. .html).
+   */
+  extensionByMimeType?: Record<string, string>;
 }
 
 export interface ValidationConfig {
@@ -12,6 +17,7 @@ export interface ValidationConfig {
   lesson: FileConfig;
   lessonMedia: FileConfig;
   lessonVideo: FileConfig;
+  lessonImage: FileConfig;
   lessonAssociatedMedia: FileConfig;
 }
 
@@ -41,6 +47,18 @@ export const validationConfig: ValidationConfig = {
     allowedMimeTypes: ['video/mp4', 'video/webm'],
     maxSizeInBytes: 500 * 1024 * 1024, // 500MB
   },
+  // Image block lessons (format: image) - PROJECT SPECIFIC - SWADHAAR
+  lessonImage: {
+    path: '/uploads/lessons/images',
+    allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+    maxSizeInBytes: 10 * 1024 * 1024, // 10MB
+    extensionByMimeType: {
+      'image/jpeg': '.jpg',
+      'image/png': '.png',
+      'image/webp': '.webp',
+      'image/gif': '.gif',
+    },
+  },
   lessonAssociatedMedia: {
     path: '/uploads/lessons/associated-media',
     allowedMimeTypes: ['application/pdf'],
@@ -57,5 +75,6 @@ export const uploadConfigs = {
   lessons: createStorage('lesson'),
   media: createStorage('lessonMedia'),
   video: createStorage('lessonVideo'),
+  image: createStorage('lessonImage'),
   associatedMedia: createStorage('lessonAssociatedMedia'),
 }; 
