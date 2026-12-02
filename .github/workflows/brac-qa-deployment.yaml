@@ -1,4 +1,3 @@
-```yaml
 name: Build and Deploy Reporting Service (BRAC)
 
 on:
@@ -307,4 +306,3 @@ jobs:
             echo "Production Deployment Completed"
             echo "Image Tag: ${IMAGE_TAG}"
             echo "========================================="
-```
