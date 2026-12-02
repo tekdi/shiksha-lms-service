@@ -165,4 +165,3 @@ jobs:
             echo "Production Deployment Completed"
             echo "Image: ${IMAGE_TAG}"
             echo "========================================="
-```
