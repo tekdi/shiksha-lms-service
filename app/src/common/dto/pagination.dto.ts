@@ -12,7 +12,7 @@ export class PaginationDto {
   @Type(() => Number)
   @IsInt()
   @Min(0)
-  offset?: number = 0;
+  offset?: number;
 
   @IsOptional()
   @Type(() => Number)
@@ -21,8 +21,8 @@ export class PaginationDto {
   limit?: number = 10;
 
   get skip(): number {
-    // If offset is provided, use it directly; otherwise calculate from page
-    if (this.offset !== undefined) {
+    // If offset is explicitly provided, use it directly; otherwise calculate from page
+    if (this.offset !== undefined && this.offset !== null) {
       return this.offset;
     }
     return ((this.page ?? 1) - 1) * (this.limit ?? 10);
