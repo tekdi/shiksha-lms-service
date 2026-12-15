@@ -1878,6 +1878,7 @@ export class LessonsService {
       const url = `${assessmentServiceUrl}/tests/${testId}/clone`;
 
       this.logger.log(`Cloning test ${testId} from ${url}`);
+      //dubug log the request details
       this.logger.debug(
         `[cloneTest] request debug: ${JSON.stringify({
           assessmentServiceUrl,
