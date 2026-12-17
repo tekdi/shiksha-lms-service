@@ -44,11 +44,16 @@ export class ConfigurationService  {
       // Try to get from cache first
       const cachedConfig = await this.cacheService.getTenantConfig(tenantId);
       
-      if (cachedConfig && cachedConfig.IsConfigsSync == 1) {      
+      if (cachedConfig && cachedConfig.IsConfigsSync == 1) {
         return cachedConfig;
-      }else{
-        throw new NotFoundException(RESPONSE_MESSAGES.ERROR.CONFIG_NOT_FOUND);
       }
+
+      // Cache miss (e.g. tenant not synced at startup, or cache cleared): sync on demand
+      const synced = await this.syncTenantConfig(tenantId);
+      if (synced && synced.IsConfigsSync == 1) {
+        return synced;
+      }
+      throw new NotFoundException(RESPONSE_MESSAGES.ERROR.CONFIG_NOT_FOUND);
     } catch (error) {     
       throw new NotFoundException(
         `${RESPONSE_MESSAGES.ERROR.CONFIG_FAILED}: ${error.message}`
@@ -95,6 +100,21 @@ export class ConfigurationService  {
       }
     }
     
+    // Storage settings have empty defaults in lms-config.json; fall back to env vars
+    // so uploads work when the external (user-service) config is unavailable.
+    const envStorage: Record<string, string | undefined> = {
+      cloud_storage_provider: this.configService.get('CLOUD_STORAGE_PROVIDER'),
+      storage_key: this.configService.get('CLOUD_STORAGE_ACCESS_KEY_ID') || this.configService.get('CLOUD_STORAGE_ACCOUNTNAME'),
+      storage_secret: this.configService.get('CLOUD_STORAGE_SECRET_ACCESS_KEY') || this.configService.get('CLOUD_STORAGE_SECRET'),
+      storage_container: this.configService.get('CLOUD_STORAGE_BUCKET_NAME') || this.configService.get('CLOUD_STORAGE_BUCKETNAME'),
+      storage_region: this.configService.get('CLOUD_STORAGE_REGION'),
+    };
+    for (const [key, value] of Object.entries(envStorage)) {
+      if (!config[key] && value) {
+        config[key] = value;
+      }
+    }
+
     // Create tenant config
     const tenantConfig: TenantConfigValue = {
       config: config,

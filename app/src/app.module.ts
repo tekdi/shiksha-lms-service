@@ -32,10 +32,16 @@ import { CertificateModule } from './certificate/certificate.module';
             provider: process.env.CLOUD_STORAGE_PROVIDER as 'aws' | 'azure' | 'gcp',
             region: process.env.CLOUD_STORAGE_REGION,
             credentials: {
-              accessKeyId: process.env.CLOUD_STORAGE_ACCESS_KEY_ID,
-              secretAccessKey: process.env.CLOUD_STORAGE_SECRET_ACCESS_KEY,
+              accessKeyId:
+                process.env.CLOUD_STORAGE_ACCESS_KEY_ID ||
+                process.env.CLOUD_STORAGE_ACCOUNTNAME,
+              secretAccessKey:
+                process.env.CLOUD_STORAGE_SECRET_ACCESS_KEY ||
+                process.env.CLOUD_STORAGE_SECRET,
             },
-            bucket: process.env.CLOUD_STORAGE_BUCKET_NAME,
+            bucket:
+              process.env.CLOUD_STORAGE_BUCKET_NAME ||
+              process.env.CLOUD_STORAGE_BUCKETNAME,
           }),
         ]
       : []),
