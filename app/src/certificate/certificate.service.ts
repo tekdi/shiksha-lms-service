@@ -1782,6 +1782,15 @@ export class CertificateService implements OnModuleInit, OnModuleDestroy {
       };
     }
     if (courseTrack?.status !== TrackingStatus.COMPLETED) {
+      this.loggerService.warn(
+        `[COURSE_PDF] Course not completed: courseId=${courseId}, userId=${userId}, scope=${JSON.stringify(
+          scope,
+        )}, courseTrack=${
+          courseTrack
+            ? `${courseTrack.courseTrackId} status=${courseTrack.status}`
+            : 'NOT FOUND'
+        }`,
+      );
       return {
         failure: [
           'Course is not completed by the user',
